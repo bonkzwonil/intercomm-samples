@@ -1,0 +1,7 @@
+# NETWORK TABLE: TAKES THE ALTERNATE TERMINAL (ALT=) AWAY FROM LU0C1
+# TO LU0C6.  OUTPUT FOR A TERMINAL THAT LOGGED OFF MUST NOT APPEAR ON
+# ANOTHER ONE.  COLUMN 72 HOLDS THE CONTINUATION MARK
+{ l = substr($0, 1, 71); c = substr($0, 72, 1) }
+/ LUNIT NAME=LU0C[1-6],/ { n += sub(/ALT=LU0C[0-6],/, "", l) }
+{ printf "%-71s%s\n", l, c }
+END { if (n != 6) exit 8 }

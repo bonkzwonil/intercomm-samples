@@ -1,0 +1,62 @@
+      * COPYRIGHT (C) 2026 MATHIAS MENZEL-NIELSEN, BSD 2-CLAUSE LICENSE
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHTFRONT.
+       REMARKS. CHAT, VERB CHAT, SUBSYSTEM CODE 'NC'.
+           READS THE SCREEN AND QUEUES A SHORT MESSAGE FOR SUBSYSTEM
+           'NH' (CHTHUB).  IT NEVER ANSWERS THE TERMINAL ITSELF.
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       77  MAP-GROUP         PIC X(8)   VALUE 'CHTMAP'.
+       77  MAP-INPUT         PIC X(8)   VALUE 'CHTINP'.
+       01  COBREENT-CODES    COPY ICOMSBS.
+       LINKAGE SECTION.
+       01  INPUT-MESSAGE     COPY ICOMINMG.
+           04  FILLER            PIC X(100).
+       01  SPA-ADDR          PIC X(4).
+       01  SCT-ADDR          PIC X(4).
+       01  ICOM-RETURN       PIC S9(7) COMP.
+       01  DYNAMIC-WORK-SPACE COPY ICOMDWS.
+      *      THE MESSAGE FOR CHTHUB; SAME FIELDS THERE
+             04  OUT-KIND        PIC X.
+             04  OUT-NAME        PIC X(8).
+             04  OUT-TEXT        PIC X(60).
+             04  FILLER          PIC X(1).
+           02  SYMBOLIC-MAP.
+      $$COPY CHTMAP
+           02  MCW-WORD          PIC S9(7) COMP SYNC.
+           02  MCW REDEFINES MCW-WORD PIC X(4).
+           02  MCB-WORDS         PIC S9(7) COMP SYNC OCCURS 12 TIMES.
+           02  RET-CODE          PIC XX.
+       PROCEDURE DIVISION USING INPUT-MESSAGE
+                                SPA-ADDR
+                                SCT-ADDR
+                                ICOM-RETURN
+                                DYNAMIC-WORK-SPACE.
+       MAIN-LINE.
+           MOVE ZERO TO ICOM-RETURN.
+           MOVE MESSG-HDR TO OMESSG-HDR.
+           MOVE MSGH-RSCH TO OMSGH-SSCH.
+           MOVE MSGH-RSC TO OMSGH-SSC.
+      *    MAPIN FREES THE INPUT MESSAGE, DO NOT USE IT AFTERWARDS
+           MOVE LOW-VALUES TO CHTINP.
+           MOVE SPACES TO MCW.
+           CALL 'COBREENT' USING MAPIN, MCB-WORDS (1), MAP-GROUP,
+               MAP-INPUT, INPUT-MESSAGE, MCW, CHTINP.
+           EXAMINE QNAME REPLACING ALL LOW-VALUE BY SPACE.
+           EXAMINE QTEXT REPLACING ALL LOW-VALUE BY SPACE.
+           MOVE QNAME TO OUT-NAME.
+           MOVE QTEXT TO OUT-TEXT.
+      *    S = SAY (OR JUST ENTER), L = LEAVE
+           MOVE 'S' TO OUT-KIND.
+           IF QAID = '3'
+               MOVE 'L' TO OUT-KIND.
+           MOVE 'N' TO OMSGH-RSCH.
+           MOVE 'H' TO OMSGH-RSC.
+           MOVE 'M' TO OMSGH-VMI.
+           MOVE '2' TO OMSGH-QPR.
+           MOVE 111 TO OMSGH-LENGTH.
+           CALL 'COBREENT' USING COBPUT, OUTPUT-MESSAGE, RET-CODE.
+           IF RET-CODE NOT = '00'
+               MOVE 12 TO ICOM-RETURN.
+           GOBACK.
