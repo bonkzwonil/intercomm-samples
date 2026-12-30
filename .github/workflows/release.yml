@@ -1,0 +1,27 @@
+# A tag v1.0 makes the release v1.0 with the two files of dist/ in one archive
+name: release
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pack dist/
+        run: |
+          name=intercomm-samples-${TAG#v}
+          tar -czf "$name.tar.gz" --transform "s,^dist,$name," dist
+
+      - name: Release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --title "Intercomm samples ${TAG#v}" --notes-file .github/release-notes.md
+          gh release upload "$TAG" intercomm-samples-*.tar.gz --clobber
